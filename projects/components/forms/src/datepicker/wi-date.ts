@@ -72,6 +72,48 @@ export function formatWiDateRange(
   return '';
 }
 
+const LOCALE_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+};
+
+const LOCALE_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...LOCALE_DATE_OPTIONS,
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
+/**
+ * @internal Texto por defecto del trigger (sin `formatDate` ni `displayFormat`).
+ *
+ * `locale` vacío o ausente → idioma del navegador (mismo resultado que 1.1.0).
+ * Una etiqueta que `Intl` rechaza (`RangeError`) también cae al del navegador,
+ * para no romper el render por un locale mal escrito (`'es_ES'`).
+ */
+export function formatWiDateForLocale(
+  date: Date,
+  locale: string | undefined,
+  withTime: boolean,
+): string {
+  const format = (resolved: string | undefined): string =>
+    withTime
+      ? date.toLocaleString(resolved, LOCALE_DATE_TIME_OPTIONS)
+      : date.toLocaleDateString(resolved, LOCALE_DATE_OPTIONS);
+
+  if (!locale) {
+    return format(undefined);
+  }
+  try {
+    return format(locale);
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return format(undefined);
+    }
+    throw error;
+  }
+}
+
 /**
  * Serializa un `Date` del datepicker a día civil `YYYY-MM-DD`
  * usando año/mes/día locales del valor (nunca UTC / `toISOString`).

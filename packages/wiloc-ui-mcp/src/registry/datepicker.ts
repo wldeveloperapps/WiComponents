@@ -90,14 +90,15 @@ export const wiDatepickerRegistryEntry = {
       name: 'formatDate',
       type: 'WiFormatDate | undefined',
       default: undefined,
-      description: 'Formateador del texto del trigger; tiene prioridad sobre displayFormat',
+      description:
+        'Formateador del texto del trigger. Prioridad: formatDate > displayFormat > locale de provideWiCalendarI18n > idioma del navegador',
     },
     {
       name: 'displayFormat',
       type: 'WiDisplayDateFormat | undefined',
       default: undefined,
       description:
-        'Patrón de display (YYYY, YY, MM, DD, HH, mm). Solo UI; no cambia el Date ni el payload',
+        'Patrón de display (YYYY, YY, MM, DD, HH, mm). Solo UI; no cambia el Date ni el payload. Sin él ni formatDate, el trigger usa locale de provideWiCalendarI18n (o el idioma del navegador)',
     },
     {
       name: 'autoCloseOnSelect',
@@ -206,7 +207,8 @@ export const wiDatepickerRegistryEntry = {
     'El trigger expone aria-haspopup=dialog y aria-expanded',
     'Días deshabilitados con aria-disabled',
     'Textos de navegación e i18n vía provideWiCalendarI18n (sin copy hardcodeado de producto)',
-    'Plantilla i18n: inputs placeholder/clearLabel/calendarLabel/timeLabel/ariaLabel + provideWiCalendarI18n (months, weekdays, labelPrevious/Next, hourPlaceholder/minutePlaceholder/hourAriaLabel/minuteAriaLabel)',
+    'Plantilla i18n: inputs placeholder/clearLabel/calendarLabel/timeLabel/ariaLabel + provideWiCalendarI18n (months, weekdays, labelPrevious/Next, hourPlaceholder/minutePlaceholder/hourAriaLabel/minuteAriaLabel, locale)',
+    'locale (BCP 47, p. ej. es-ES / en-GB) en provideWiCalendarI18n: idioma de la fecha elegida en el trigger. Si la función lee una señal, el texto cambia al cambiar el idioma sin recargar',
     'Icono calendar debe registrarse con provideWiIcons',
     'Overlays: la app debe incluir CSS de CDK Overlay / Spartan popover. El calendario anclado sigue al trigger en scroll anidado; no hace falta cdkScrollable',
     'El control captura componentes de fecha/hora; no adivina TZ. provideWiTimeZone + helpers toLocalDateString / datepickerValueToUtcIso. Ver docs/datepicker-international.md',
@@ -215,10 +217,11 @@ export const wiDatepickerRegistryEntry = {
     'El valor es un Date naive, no un ISO. displayFormat solo pinta el texto del trigger.',
     'provideWiTimeZone no reinterpreta ese Date. La app serializa con datepickerValueToUtcIso.',
     'No es un rango: un solo Date. El rango (start y end) es wi-date-range. El label no es un input.',
+    'Sin formatDate, displayFormat ni locale en provideWiCalendarI18n, el trigger escribe la fecha en el idioma del navegador, aunque el calendario esté en otro.',
   ],
   requires: [
     'provideWiIcons con el glifo calendar.',
-    'provideWiCalendarI18n (meses, días, anterior/siguiente).',
+    'provideWiCalendarI18n (meses, días, anterior/siguiente; locale para el idioma del texto del trigger).',
     'Con hora, provideWiTimeZone y datepickerValueToUtcIso en la app. El control no aplica la TZ solo.',
   ],
   example: {
@@ -258,6 +261,9 @@ provideWiCalendarI18n({
   minutePlaceholder: () => 'MM',
   hourAriaLabel: () => 'Hora',
   minuteAriaLabel: () => 'Minuto',
+  // Idioma del texto del trigger sin displayFormat/formatDate (BCP 47).
+  // Para cambiar en caliente, que lea una señal: () => (lang() === 'es' ? 'es-ES' : 'en-GB').
+  locale: () => 'es-ES',
 });
 provideWiTimeZone(site.timeZoneId);
 

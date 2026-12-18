@@ -33,7 +33,7 @@ import {
 } from '@spartan-ng/brain/popover';
 import { applyWiConnectedOverlayPatch } from '@wldeveloperapps/ui/core';
 import { WiIconComponent } from '@wldeveloperapps/ui/icon';
-import { formatWiDateRange } from './wi-date';
+import { formatWiDateForLocale, formatWiDateRange } from './wi-date';
 import {
   WI_DATEPICKER_DAY_BUTTON_CLASSES,
   WI_DATEPICKER_NAV_BUTTON_CLASSES,
@@ -42,7 +42,7 @@ import {
   WI_DATEPICKER_TRIGGER_BASE_CLASSES,
   WI_DATEPICKER_TRIGGER_SIZE_CLASSES,
 } from './wi-datepicker.chrome';
-import { injectWiDatepickerTimeI18n } from './wi-datepicker.i18n';
+import { injectWiDatepickerDisplayLocale, injectWiDatepickerTimeI18n } from './wi-datepicker.i18n';
 import { injectWiTimeZoneId } from './wi-datepicker.timezone';
 import type {
   WiDateDisabled,
@@ -72,7 +72,8 @@ function pad2(value: number): string {
  * - Models `start` / `end` independientes.
  * - Calendario Brain range (interno; no se expone en la API pública).
  * - Hora opcional vía `showTime` (dos grupos HH:MM).
- * - Display: `formatDate` > `displayFormat` > locale del runtime.
+ * - Display: `formatDate` > `displayFormat` > `locale` de `provideWiCalendarI18n`
+ *   > idioma del navegador.
  */
 @Component({
   selector: 'wi-date-range',
@@ -354,6 +355,8 @@ export class WiDateRangeComponent {
   private readonly dateAdapter = injectDateAdapter<Date>();
   private readonly calendarI18n = injectBrnCalendarI18n();
   protected readonly timeI18n = injectWiDatepickerTimeI18n();
+  /** Idioma del texto del trigger (`locale` de `provideWiCalendarI18n`). */
+  private readonly displayLocale = injectWiDatepickerDisplayLocale();
   /** TZ del site (provider); no muta los Dates naive del control. */
   protected readonly siteTimeZoneId = injectWiTimeZoneId();
   private readonly popover = viewChild(BrnPopover);
@@ -478,26 +481,11 @@ export class WiDateRangeComponent {
     if (pattern) {
       return formatWiDateRange(start, end, pattern);
     }
-    if (this.showTime()) {
-      const fmt = (d: Date) =>
-        d.toLocaleString(undefined, {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-      if (start && end) {
-        return `${fmt(start)} - ${fmt(end)}`;
-      }
-      return fmt(start ?? end!);
-    }
-    const fmt = (d: Date) =>
-      d.toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      });
+    // Se lee dentro del computed: si `locale` lee una señal de la app, el
+    // texto cambia de idioma en caliente.
+    const locale = this.displayLocale();
+    const withTime = this.showTime();
+    const fmt = (d: Date) => formatWiDateForLocale(d, locale, withTime);
     if (start && end) {
       return `${fmt(start)} - ${fmt(end)}`;
     }

@@ -93,6 +93,8 @@ export function createStorybookCalendarI18n(): Partial<WiCalendarI18n> {
     minutePlaceholder: () => 'MM',
     hourAriaLabel: () => (isEs() ? 'Hora' : 'Hour'),
     minuteAriaLabel: () => (isEs() ? 'Minuto' : 'Minute'),
+    // Texto del trigger sin displayFormat / formatDate: sigue al toolbar Locale.
+    locale: () => (isEs() ? 'es-ES' : 'en-GB'),
   };
 }
 

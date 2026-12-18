@@ -79,11 +79,11 @@ Al API: Instant UTC (ISO con `Z` o epoch). Sin TZ → error o solo modo civil.
 
 ## Display vs serialización
 
-| Concern | API |
-| --- | --- |
+| Concern           | API                                                         |
+| ----------------- | ----------------------------------------------------------- |
 | Texto del trigger | `displayFormat="YYYY/MM/DD"` o `formatDate` (callback gana) |
-| Payload civil | `toLocalDateString` → `YYYY-MM-DD` |
-| Payload con hora | `datepickerValueToUtcIso(value, tz)` |
+| Payload civil     | `toLocalDateString` → `YYYY-MM-DD`                          |
+| Payload con hora  | `datepickerValueToUtcIso(value, tz)`                        |
 
 `formatWiDate` / `formatWiDateRange` son helpers puros de UI. No usarlos como contrato HTTP.
 
@@ -113,6 +113,7 @@ Al API: Instant UTC (ISO con `Z` o epoch). Sin TZ → error o solo modo civil.
 - Tests del mapper con al menos `Europe/Madrid`, `America/Lima`, `Asia/Singapore` (y DST donde aplique).
 - Documenta en la app que el control no “adivina” la zona: captura componentes; la política TZ vive en el mapper / `provideWiTimeZone`.
 - Locale de calendario: `provideWiCalendarI18n` (copy de la app), independiente de la serialización y del `displayFormat`.
+- Idioma del texto del trigger: `formatDate` > `displayFormat` > `locale` de `provideWiCalendarI18n` (BCP 47, `'es-ES'`, `'en-GB'`) > idioma del navegador. Sin `locale`, el trigger puede salir en el idioma del navegador aunque el calendario esté en otro. Si `locale` lee una señal, el texto cambia al cambiar de idioma sin recargar. `locale` solo afecta al texto, no al valor ni a la zona horaria.
 
 ---
 

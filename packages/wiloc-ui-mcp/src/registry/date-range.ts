@@ -61,13 +61,14 @@ export const wiDateRangeRegistryEntry = {
       type: 'WiDisplayDateFormat | undefined',
       default: undefined,
       description:
-        'Patrón de display (YYYY, YY, MM, DD, HH, mm). Solo UI; no cambia los Dates ni el payload',
+        'Patrón de display (YYYY, YY, MM, DD, HH, mm). Solo UI; no cambia los Dates ni el payload. Sin él ni formatDate, el trigger usa locale de provideWiCalendarI18n (o el idioma del navegador)',
     },
     {
       name: 'formatDate',
       type: 'WiFormatDate | undefined',
       default: undefined,
-      description: 'Formateador por extremo; tiene prioridad sobre displayFormat',
+      description:
+        'Formateador por extremo. Prioridad: formatDate > displayFormat > locale de provideWiCalendarI18n > idioma del navegador',
     },
     {
       name: 'min',
@@ -206,6 +207,7 @@ export const wiDateRangeRegistryEntry = {
     'Un único trigger con aria-haspopup=dialog y aria-expanded',
     'Días de rango: data-range-start / data-range-end / data-range-middle',
     'Textos de navegación e i18n vía provideWiCalendarI18n',
+    'locale (BCP 47, p. ej. es-ES / en-GB) en provideWiCalendarI18n: idioma del rango en el trigger ("17 Nov 2026 - 17 Dec 2026"). Si la función lee una señal, cambia al cambiar el idioma sin recargar',
     'Copy de producto (placeholder, ariaLabel, startTimeLabel, endTimeLabel) lo provee la app',
     'Icono calendar vía provideWiIcons',
     'Overlays: CSS de CDK Overlay / Spartan popover en la app. El panel sigue al trigger en scroll anidado',
@@ -217,10 +219,11 @@ export const wiDateRangeRegistryEntry = {
     'start y end son Date naive, no ISO ni dos datepickers. Un único input. Para un solo Date usa wi-datepicker.',
     'provideWiTimeZone no reinterpreta esos Date. displayFormat solo pinta el trigger. La app serializa con datepickerValueToUtcIso.',
     'No valida start ≤ end. El label no es un input del control.',
+    'Sin formatDate, displayFormat ni locale en provideWiCalendarI18n, el trigger escribe las fechas en el idioma del navegador, aunque el calendario esté en otro.',
   ],
   requires: [
     'provideWiIcons con el glifo calendar.',
-    'provideWiCalendarI18n (meses, días, anterior/siguiente).',
+    'provideWiCalendarI18n (meses, días, anterior/siguiente; locale para el idioma del texto del trigger).',
     'Con hora, provideWiTimeZone y datepickerValueToUtcIso en la app. El control no aplica la TZ solo.',
   ],
   example: {
@@ -257,6 +260,9 @@ provideWiCalendarI18n({
   minutePlaceholder: () => 'MM',
   hourAriaLabel: () => 'Hora',
   minuteAriaLabel: () => 'Minuto',
+  // Idioma del texto del trigger sin displayFormat/formatDate (BCP 47).
+  // Para cambiar en caliente, que lea una señal: () => (lang() === 'es' ? 'es-ES' : 'en-GB').
+  locale: () => 'es-ES',
 });
 provideWiTimeZone(site.timeZoneId);
 
