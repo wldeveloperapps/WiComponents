@@ -89,7 +89,7 @@ const meta: Meta<WiDateRangeStoryArgs> = {
     docs: {
       description: {
         component:
-          'Rango en **un único input** (trigger + calendario range). Primer clic = inicio, segundo = fin. `displayFormat` / `formatDate` controlan el texto del trigger (solo UI). TZ del site vía `provideWiTimeZone` (no mueve el Date naive). Con `showTime`, dos grupos HH:MM en el panel. Events: `startChange`, `endChange`, `touch`.',
+          'Rango en **un único input** (trigger + calendario range). Primer clic = inicio, segundo = fin. Texto del trigger (solo UI): `formatDate` > `displayFormat` > `locale` de `provideWiCalendarI18n` > idioma del navegador. TZ del site vía `provideWiTimeZone` (no mueve el Date naive). Con `showTime`, dos grupos HH:MM en el panel. Events: `startChange`, `endChange`, `touch`.',
       },
     },
   },
@@ -125,7 +125,8 @@ const meta: Meta<WiDateRangeStoryArgs> = {
     displayFormat: { control: 'text' },
     formatDate: {
       control: false,
-      description: 'Callback de formato del trigger (gana sobre `displayFormat`). No editable en Controls.',
+      description:
+        'Callback de formato del trigger (gana sobre `displayFormat`). No editable en Controls.',
     },
     dateDisabled: {
       control: false,
@@ -488,17 +489,14 @@ export const DisabledInvalidClearable: Story = {
 export const SiteTimeZone: Story = {
   decorators: [
     applicationConfig({
-      providers: [
-        provideWiIcons(WI_HEROICONS_CURATED),
-        provideWiTimeZone('America/Lima'),
-      ],
+      providers: [provideWiIcons(WI_HEROICONS_CURATED), provideWiTimeZone('America/Lima')],
     }),
   ],
   parameters: {
     docs: {
       description: {
         story:
-          'Demo con `provideWiTimeZone(\'America/Lima\')`. El texto del input no se desplaza; al serializar con `datepickerValueToUtcIso` los componentes naive se interpretan en la TZ del site.',
+          "Demo con `provideWiTimeZone('America/Lima')`. El texto del input no se desplaza; al serializar con `datepickerValueToUtcIso` los componentes naive se interpretan en la TZ del site.",
       },
     },
   },

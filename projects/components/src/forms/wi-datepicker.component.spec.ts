@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -8,7 +8,46 @@ import { provideWiIcons } from '../../icon/src/public-api';
 import { calendarOutline } from '../../icon/heroicons/src/calendar';
 import { WiDatepickerComponent } from '../../forms/src/datepicker/wi-datepicker.component';
 import type { WiDatepickerSize } from '../../forms/src/datepicker/wi-datepicker.types';
-import { provideWiCalendarI18n } from '../../forms/src/datepicker/wi-datepicker.i18n';
+import {
+  provideWiCalendarI18n,
+  type WiCalendarI18n,
+} from '../../forms/src/datepicker/wi-datepicker.i18n';
+
+/** Opciones que usaba 1.1.0 para el texto por defecto del trigger. */
+const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+};
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...DATE_OPTIONS,
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
+/**
+ * Simula un navegador en `browserLocale`: las llamadas sin locale
+ * (`toLocale*String(undefined, …)`) resuelven a ese idioma, sea cual sea el
+ * locale por defecto del runtime de tests (CI incluida).
+ */
+function simulateBrowserLocale(browserLocale: string): void {
+  const nativeToLocaleDateString = Date.prototype.toLocaleDateString;
+  const nativeToLocaleString = Date.prototype.toLocaleString;
+  vi.spyOn(Date.prototype, 'toLocaleDateString').mockImplementation(function (
+    this: Date,
+    locales?: Intl.LocalesArgument,
+    options?: Intl.DateTimeFormatOptions,
+  ) {
+    return nativeToLocaleDateString.call(this, locales ?? browserLocale, options);
+  });
+  vi.spyOn(Date.prototype, 'toLocaleString').mockImplementation(function (
+    this: Date,
+    locales?: Intl.LocalesArgument,
+    options?: Intl.DateTimeFormatOptions,
+  ) {
+    return nativeToLocaleString.call(this, locales ?? browserLocale, options);
+  });
+}
 
 class ResizeObserverStub {
   observe(): void {
@@ -394,5 +433,100 @@ describe('WiDatepickerComponent', () => {
   it('is SSR-safe on init (detectChanges without browser APIs)', () => {
     const local = TestBed.createComponent(WiDatepickerComponent);
     expect(() => local.detectChanges()).not.toThrow();
+  });
+});
+
+describe('WiDatepickerComponent display locale (provideWiCalendarI18n.locale)', () => {
+  const dec17 = new Date(2026, 11, 17);
+  const dec17AtNineThirty = new Date(2026, 11, 17, 9, 30);
+
+  beforeEach(() => {
+    simulateBrowserLocale('es-ES');
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function createDatepicker(
+    i18n: Partial<WiCalendarI18n>,
+    inputs: Record<string, unknown>,
+  ): Promise<ComponentFixture<WiDatepickerComponent>> {
+    await TestBed.configureTestingModule({
+      imports: [WiDatepickerComponent],
+      providers: [
+        provideNativeDateAdapter(),
+        provideWiIcons({ calendar: { outline: calendarOutline } }),
+        provideWiCalendarI18n({ firstDayOfWeek: () => 1, ...i18n }),
+      ],
+    }).compileComponents();
+
+    const created = TestBed.createComponent(WiDatepickerComponent);
+    created.componentRef.setInput('ariaLabel', 'Fecha');
+    for (const [name, value] of Object.entries(inputs)) {
+      created.componentRef.setInput(name, value);
+    }
+    created.detectChanges();
+    await created.whenStable();
+    return created;
+  }
+
+  function triggerText(target: ComponentFixture<WiDatepickerComponent>): string {
+    const label = target.nativeElement.querySelector('.wi-datepicker__trigger > span');
+    return (label?.textContent ?? '').trim();
+  }
+
+  it('writes the trigger text in the configured locale, not the browser one', async () => {
+    const created = await createDatepicker({ locale: () => 'en-GB' }, { value: dec17 });
+    expect(triggerText(created)).toBe('17 Dec 2026');
+  });
+
+  it('keeps the time with showTime and writes the month in the configured locale', async () => {
+    const created = await createDatepicker(
+      { locale: () => 'en-GB' },
+      { showTime: true, value: dec17AtNineThirty },
+    );
+    expect(triggerText(created)).toBe('17 Dec 2026, 09:30');
+  });
+
+  it('without locale keeps the 1.1.0 output (browser language)', async () => {
+    const created = await createDatepicker({}, { value: dec17 });
+    expect(triggerText(created)).toBe(dec17.toLocaleDateString(undefined, DATE_OPTIONS));
+    expect(triggerText(created)).toMatch(/^17 dic\.? 2026$/);
+
+    created.componentRef.setInput('showTime', true);
+    created.componentRef.setInput('value', dec17AtNineThirty);
+    created.detectChanges();
+    expect(triggerText(created)).toBe(
+      dec17AtNineThirty.toLocaleString(undefined, DATE_TIME_OPTIONS),
+    );
+    expect(triggerText(created)).toContain('09:30');
+  });
+
+  it('gives displayFormat and formatDate precedence over locale', async () => {
+    const created = await createDatepicker(
+      { locale: () => 'en-GB' },
+      { value: dec17, displayFormat: 'DD/MM/YYYY' },
+    );
+    expect(triggerText(created)).toBe('17/12/2026');
+
+    created.componentRef.setInput('formatDate', (d: Date) => `custom ${d.getDate()}`);
+    created.detectChanges();
+    expect(triggerText(created)).toBe('custom 17');
+  });
+
+  it('switches language when the app locale signal changes, without recreating', async () => {
+    const appLocale = signal('en-GB');
+    const created = await createDatepicker({ locale: () => appLocale() }, { value: dec17 });
+    expect(triggerText(created)).toBe('17 Dec 2026');
+
+    appLocale.set('es-ES');
+    created.detectChanges();
+    expect(triggerText(created)).toMatch(/^17 dic\.? 2026$/);
+  });
+
+  it('falls back to the browser language when locale is not a valid BCP 47 tag', async () => {
+    const created = await createDatepicker({ locale: () => 'es_ES' }, { value: dec17 });
+    expect(triggerText(created)).toBe(dec17.toLocaleDateString(undefined, DATE_OPTIONS));
   });
 });

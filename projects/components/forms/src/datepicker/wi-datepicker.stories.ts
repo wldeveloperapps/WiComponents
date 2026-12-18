@@ -89,7 +89,7 @@ const meta: Meta<WiDatepickerStoryArgs> = {
     docs: {
       description: {
         component:
-          'Selector de fecha (y hora opcional). Locale vía `provideWiCalendarI18n`. Formato del trigger: `displayFormat` (tokens) o `formatDate` (callback; gana). TZ del site: `provideWiTimeZone` (no muta el Date naive). Rango en un input: ver **Forms/WiDateRange**. Events: `valueChange`, `touch`.',
+          'Selector de fecha (y hora opcional). Locale vía `provideWiCalendarI18n`. Formato del trigger: `formatDate` (callback) > `displayFormat` (tokens) > `locale` de `provideWiCalendarI18n` > idioma del navegador. TZ del site: `provideWiTimeZone` (no muta el Date naive). Rango en un input: ver **Forms/WiDateRange**. Events: `valueChange`, `touch`.',
       },
     },
   },
@@ -124,7 +124,8 @@ const meta: Meta<WiDatepickerStoryArgs> = {
     displayFormat: { control: 'text' },
     formatDate: {
       control: false,
-      description: 'Callback de formato del trigger (gana sobre `displayFormat`). No editable en Controls.',
+      description:
+        'Callback de formato del trigger (gana sobre `displayFormat`). No editable en Controls.',
     },
     dateDisabled: {
       control: false,
@@ -480,17 +481,14 @@ export const DisplayFormats: Story = {
 export const SiteTimeZone: Story = {
   decorators: [
     applicationConfig({
-      providers: [
-        provideWiIcons(WI_HEROICONS_CURATED),
-        provideWiTimeZone('America/Lima'),
-      ],
+      providers: [provideWiIcons(WI_HEROICONS_CURATED), provideWiTimeZone('America/Lima')],
     }),
   ],
   parameters: {
     docs: {
       description: {
         story:
-          '`provideWiTimeZone(\'America/Lima\')`. El texto del input no cambia; `datepickerValueToUtcIso` interpreta la pared de reloj en la TZ del site.',
+          "`provideWiTimeZone('America/Lima')`. El texto del input no cambia; `datepickerValueToUtcIso` interpreta la pared de reloj en la TZ del site.",
       },
     },
   },
@@ -582,7 +580,7 @@ export const LocaleAppProvided: Story = {
     docs: {
       description: {
         story:
-          'Misma demo con **Locale → EN** en la toolbar (placeholder, labels y calendario). `@wldeveloperapps/ui` no trae diccionarios. Ver **Documentation / I18n**.',
+          'Misma demo con **Locale → EN** en la toolbar (placeholder, labels, calendario y fecha elegida en el trigger vía `locale` de `provideWiCalendarI18n`). `@wldeveloperapps/ui` no trae diccionarios. Ver **Documentation / I18n**.',
       },
     },
   },
@@ -601,7 +599,7 @@ export const LocaleAppProvided: Story = {
       template: `
       <div style="width:20rem;display:flex;flex-direction:column;gap:0.75rem;">
         <p style="margin:0;font-size:0.875rem;opacity:0.75;">
-          Toolbar Locale = EN. Placeholder and calendar labels follow the locale.
+          Toolbar Locale = EN. Placeholder, calendar labels and the selected date follow the locale.
         </p>
         <wi-datepicker
           [value]="value"

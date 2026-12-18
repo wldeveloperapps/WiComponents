@@ -142,7 +142,8 @@ Añade este árbol a los JSON existentes (no sustituyas el resto del diccionario
 El import de Transloco es el de la app (`@jsverse/transloco` o `@ngneat/transloco`).
 
 ```ts
-import { ENVIRONMENT_INITIALIZER, inject, type Provider } from '@angular/core';
+import { ENVIRONMENT_INITIALIZER, inject, type Provider, type Signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
 import { provideWiDataDisplayI18n, type WiDataDisplayI18n } from '@wldeveloperapps/ui/data-display';
 import {
@@ -153,6 +154,8 @@ import {
 import { provideWiOverlaysI18n, type WiOverlaysI18n } from '@wldeveloperapps/ui/overlays';
 
 let transloco: TranslocoService;
+/** Idioma activo como señal: lo que hace que el texto de fecha del trigger cambie en caliente. */
+let activeLang: Signal<string>;
 
 function t(key: string, params?: Record<string, unknown>): string {
   return transloco.translate(key, params);
@@ -165,8 +168,10 @@ export function provideAppWiI18n(): Provider[] {
       multi: true,
       useFactory: () => {
         const service = inject(TranslocoService);
+        const lang = toSignal(service.langChanges$, { initialValue: service.getActiveLang() });
         return () => {
           transloco = service;
+          activeLang = lang;
         };
       },
     },
@@ -197,6 +202,8 @@ function createCalendarI18n(): Partial<WiCalendarI18n> {
     minutePlaceholder: () => 'MM',
     hourAriaLabel: () => t('wi.calendar.hour'),
     minuteAriaLabel: () => t('wi.calendar.minute'),
+    // Fecha elegida en el trigger ("17 dic 2026" / "17 Dec 2026"). Etiqueta BCP 47.
+    locale: () => (activeLang() === 'es' ? 'es-ES' : 'en-GB'),
   };
 }
 
@@ -322,6 +329,7 @@ export function createCalendarI18n(): Partial<WiCalendarI18n> {
     minutePlaceholder: () => 'MM',
     hourAriaLabel: () => (appLocale() === 'es' ? 'Hora' : 'Hour'),
     minuteAriaLabel: () => (appLocale() === 'es' ? 'Minuto' : 'Minute'),
+    locale: () => (appLocale() === 'es' ? 'es-ES' : 'en-GB'),
   };
 }
 
@@ -402,10 +410,13 @@ Con hora:
 
 ### `wi-datepicker` / `wi-date-range`
 
-| Qué                                                     | Canal                       |
-| ------------------------------------------------------- | --------------------------- |
-| Placeholder, clear, abrir calendario, `timeLabel`, aria | **Inputs**                  |
-| Meses, días, prev/next, placeholders HH/MM              | **`provideWiCalendarI18n`** |
+| Qué                                                     | Canal                                                                           |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Placeholder, clear, abrir calendario, `timeLabel`, aria | **Inputs**                                                                      |
+| Meses, días, prev/next, placeholders HH/MM              | **`provideWiCalendarI18n`**                                                     |
+| Idioma de la fecha elegida en el trigger                | **`provideWiCalendarI18n`** (`locale`), o inputs `displayFormat` / `formatDate` |
+
+Texto del trigger: `formatDate` > `displayFormat` > `locale` del provider > idioma del navegador. Sin `locale`, `Intl` usa el idioma del navegador y el trigger puede salir en otro idioma que el calendario. `locale` se lee en cada render: para que cambie al cambiar de idioma sin recargar, la función tiene que leer una señal (`appLocale()`, `toSignal(langChanges$)`). Si lee un valor que no es señal, el texto no se actualiza hasta que cambie la fecha.
 
 `wi-date-range` añade `startPlaceholder` / `endPlaceholder` / `startAriaLabel` / `endAriaLabel` (también inputs).
 
@@ -490,10 +501,13 @@ provideWiCalendarI18n({
   minutePlaceholder: () => 'MM',
   hourAriaLabel: () => 'Hora',
   minuteAriaLabel: () => 'Minuto',
+  locale: () => 'es-ES',
 });
 ```
 
-Campos opcionales (`Partial<WiCalendarI18n>`): `firstDayOfWeek`, `months`, `formatMonth`, `formatYear`, `formatHeader`, `formatWeekdayName`, `labelWeekday`, `labelPrevious`, `labelNext`, `years`, `hourPlaceholder`, `minutePlaceholder`, `hourAriaLabel`, `minuteAriaLabel`.
+Campos opcionales (`Partial<WiCalendarI18n>`): `firstDayOfWeek`, `months`, `formatMonth`, `formatYear`, `formatHeader`, `formatWeekdayName`, `labelWeekday`, `labelPrevious`, `labelNext`, `years`, `hourPlaceholder`, `minutePlaceholder`, `hourAriaLabel`, `minuteAriaLabel`, `locale`.
+
+`locale` (desde 1.2.0): etiqueta BCP 47 (`'es-ES'`, `'en-GB'`) con la que `wi-datepicker` y `wi-date-range` escriben la fecha elegida cuando no hay `formatDate` ni `displayFormat`. Sin ella, o si `Intl` no acepta la etiqueta (`'es_ES'`), se usa el idioma del navegador.
 
 ### `provideWiDataDisplayI18n`
 

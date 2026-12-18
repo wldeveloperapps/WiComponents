@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+### Added
+
+- `WiCalendarI18n` / `provideWiCalendarI18n`: campo opcional `locale` (`() => string`, etiqueta BCP 47 como `'es-ES'` o `'en-GB'`). `wi-datepicker` y `wi-date-range` lo usan para escribir la fecha elegida en el trigger cuando no hay `formatDate` ni `displayFormat`. Hasta ahora ese texto salía siempre en el idioma del navegador, aunque el calendario estuviera en otro. Prioridad: `formatDate` > `displayFormat` > `locale` > idioma del navegador. Sin `locale`, el resultado es el mismo que en 1.1.0. Si la función lee una señal, el texto cambia de idioma sin recargar. Si `Intl` no acepta la etiqueta (`'es_ES'`), se usa el idioma del navegador en vez de romper el render.
+- Catálogo MCP: las fichas `datepicker` y `date-range` documentan `locale` (descripción de `formatDate` / `displayFormat`, `limits`, `requires` y ejemplo).
+
 ## 1.1.0
 
 ### Added
